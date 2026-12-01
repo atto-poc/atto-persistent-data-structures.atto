@@ -72,3 +72,27 @@ Keep state in explicit owners; use typed operations and bounded queues, with det
 
 Suggested layout: `src/` domain and adapters; `tests/` reference fixtures; `formal/` models; `bench/` workloads; `docs/` evidence. See [Atto specification](https://github.com/atto-lang/atto-spec) and [POC conformance](https://github.com/atto-poc/atto-poc-conformance).
 <!-- /atto-poc-roadmap-v1 -->
+
+<!-- atto-poc-implementation-v2 -->
+## Detailed implementation design (proposed)
+
+### Components and ownership
+Persistent vector trie, HAMT, immutable node allocator, root handles. Expose typed requests/results and keep mutation inside explicit state owners.
+
+### Algorithm and implementation order
+Start with fixed branching factor path-copy vector and map; share unchanged nodes; define reference lifetime and reclamation explicitly; compare against mutable array/map oracle.
+
+### Reproducible acceptance scenario
+Generate 1000 seeded updates, retain snapshots, verify old roots and current values, force hash collision and boundary growth.
+
+### Formal verification obligations
+Induct on path copying to check old-root immutability and map equivalence; track allocation bounds per operation. Document scope, assumptions, model bounds and counterexamples; a model is not compiled-guest evidence.
+
+### Performance experiment
+Node allocations/update, lookup latency, retained snapshot memory. Pin workload, toolchain, source and environment; record actual latency distributions, allocations and peak memory.
+
+### Delivery gates
+1. Pure deterministic Atto reference fixture and negative tests.
+2. Real guest integration; bounded resources and relevant concurrency tests.
+3. Property tests and formal checks, then applicable backend parity and measured AOT/zero-guest-GC qualification. Mark unsupported and NOT_EXECUTED explicitly; never substitute host-only evidence.
+<!-- /atto-poc-implementation-v2 -->
