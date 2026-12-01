@@ -1,0 +1,62 @@
+// Root zero represents empty. Each append-only node points to the prior
+// root, so multiple versions reuse a tail without copying it.
+define class StackArena as
+  let mut Array<int> values = [0];
+  let mut Array<int> tails = [0];
+
+  fnc valid(int root): bool {
+    return root >= 0 && root < self.values.size;
+  }
+
+  pub push(mut self StackArena)(int root, int value): int {
+    if !self.valid(root); do
+      return -1;
+    fi
+    val int nextRoot = self.values.size;
+    self.values.add(value);
+    self.tails.add(root);
+    return nextRoot;
+  }
+
+  pub fnc pop(int root): int {
+    if !self.valid(root) || root == 0; do
+      return -1;
+    fi
+    return self.tails.get(root);
+  }
+
+  pub fnc peek(int root): int {
+    if !self.valid(root) || root == 0; do
+      rt fail("stack root has no head value");
+    fi
+    return self.values.get(root);
+  }
+
+  pub fnc nodes(): int {
+    return self.values.size - 1;
+  }
+end
+
+fnc exercise(): void {
+  let mut StackArena arena = new StackArena();
+  val int base = arena.push(0, 4);
+  val int left = arena.push(base, 5);
+  val int right = arena.push(base, 8);
+  check(arena.peek(base) == 4 && arena.peek(left) == 5 && arena.peek(right) == 8, "snapshots preserve independent heads");
+  check(arena.pop(left) == base && arena.pop(right) == base, "branches share the exact same tail");
+  check(arena.pop(base) == 0 && arena.pop(0) == -1, "empty boundary");
+  check(arena.nodes() == 3 && arena.push(999, 9) == -1 && arena.nodes() == 3, "invalid root allocates no nodes");
+  val int next = arena.push(left, -2);
+  check(arena.peek(next) == -2 && arena.pop(next) == left && arena.nodes() == 4, "one allocation per push");
+}
+
+fnc check(bool condition, String scenario): void {
+  if !condition; do
+    rt fail(scenario);
+  fi
+}
+
+pub fnc main(): void {
+  exercise();
+  stdio.stdout.println("PASS persistent-data-structures");
+}
