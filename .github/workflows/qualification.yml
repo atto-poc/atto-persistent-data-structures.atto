@@ -74,3 +74,10 @@ jobs:
           cat "$RUNNER_TEMP/actual"
           printf '%s\n' unsat unsat unsat unsat unsat sat > "$RUNNER_TEMP/expected"
           diff -u "$RUNNER_TEMP/expected" "$RUNNER_TEMP/actual"
+      - name: Check fixed capacity and publication
+        run: |
+          set -euo pipefail
+          z3 formal/fixed-arena.smt2 > "$RUNNER_TEMP/fixed.actual"
+          cat "$RUNNER_TEMP/fixed.actual"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat > "$RUNNER_TEMP/fixed.expected"
+          diff -u "$RUNNER_TEMP/fixed.expected" "$RUNNER_TEMP/fixed.actual"
