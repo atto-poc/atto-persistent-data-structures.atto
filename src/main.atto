@@ -9,27 +9,27 @@ define class StackArena as
   }
 
   pub push(mut self StackArena)(int root, int value): int {
-    if !self.valid(root); do
+    if !self.valid(root+0) || self.values.size >= 17; do
       return -1;
     fi
     val int nextRoot = self.values.size;
-    self.values.add(value);
-    self.tails.add(root);
+    self.values.add(value+0);
+    self.tails.add(root+0);
     return nextRoot;
   }
 
   pub fnc pop(int root): int {
-    if !self.valid(root) || root == 0; do
+    if !self.valid(root+0) || root == 0; do
       return -1;
     fi
-    return self.tails.get(root);
+    return self.tails.get(root+0);
   }
 
   pub fnc peek(int root): int {
-    if !self.valid(root) || root == 0; do
+    if !self.valid(root+0) || root == 0; do
       rt fail("stack root has no head value");
     fi
-    return self.values.get(root);
+    return self.values.get(root+0);
   }
 
   pub fnc nodes(): int {
@@ -47,7 +47,7 @@ fnc exercise(): void {
   check(arena.pop(base) == 0 && arena.pop(0) == -1, "empty boundary");
   check(arena.nodes() == 3 && arena.push(999, 9) == -1 && arena.nodes() == 3, "invalid root allocates no nodes");
   val int next = arena.push(left, -2);
-  check(arena.peek(next) == -2 && arena.pop(next) == left && arena.nodes() == 4, "one allocation per push");
+  check(arena.peek(next) == -2 && arena.pop(next) == left && arena.nodes() == 4, "one logical node per push");
 }
 
 fnc check(bool condition, String scenario): void {
@@ -56,7 +56,45 @@ fnc check(bool condition, String scenario): void {
   fi
 }
 
+// Bounded branching histories: every existing root remains usable.
+fnc exercise_branches(): void {
+  let int a = -2;
+  let int cases = 0;
+  while a <= 2; do
+    let int b = -2;
+    while b <= 2; do
+      let int c = -2;
+      while c <= 2; do
+        let mut StackArena arena = new StackArena();
+        val first = arena.push(0,a+0);
+        val left = arena.push(first+0,b+0);
+        val right = arena.push(first+0,c+0);
+        check(first == 1 && left == 2 && right == 3, "fresh nodes");
+        check(arena.peek(first+0) == a && arena.peek(left+0) == b && arena.peek(right+0) == c, "snapshot preservation");
+        check(arena.pop(left+0) == first && arena.pop(right+0) == first, "shared tail identity");
+        check(arena.push(-1,0) == -1 && arena.push(4,0) == -1 && arena.nodes() == 3, "invalid roots atomic");
+        cases = cases+1;
+        c = c+1;
+      done
+      b = b+1;
+    done
+    a = a+1;
+  done
+  check(cases == 125, "history inventory");
+  let mut StackArena bounded = new StackArena();
+  let int root = 0;
+  let int i = 0;
+  while i < 16; do
+    root = bounded.push(root+0,i+0);
+    check(root == i+1, "bounded append");
+    i = i+1;
+  done
+  check(bounded.push(root+0,99) == -1 && bounded.nodes() == 16, "capacity rejection");
+  check(bounded.peek(1) == 0 && bounded.peek(root+0) == 15 && bounded.pop(root+0) == 15, "old roots survive full arena");
+}
+
 pub fnc main(): void {
   exercise();
+  exercise_branches();
   stdio.stdout.println("PASS persistent-data-structures");
 }
