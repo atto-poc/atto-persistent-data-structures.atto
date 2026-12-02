@@ -81,3 +81,10 @@ jobs:
           cat "$RUNNER_TEMP/fixed.actual"
           printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat > "$RUNNER_TEMP/fixed.expected"
           diff -u "$RUNNER_TEMP/fixed.expected" "$RUNNER_TEMP/fixed.actual"
+      - name: Check path-copy vector model
+        run: |
+          set -euo pipefail
+          z3 formal/vector.smt2 > "$RUNNER_TEMP/vector.actual"
+          cat "$RUNNER_TEMP/vector.actual"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat > "$RUNNER_TEMP/vector.expected"
+          diff -u "$RUNNER_TEMP/vector.expected" "$RUNNER_TEMP/vector.actual"
