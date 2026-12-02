@@ -1,20 +1,22 @@
 // Root zero represents empty. Each append-only node points to the prior
 // root, so multiple versions reuse a tail without copying it.
 define class StackArena as
-  let mut Array<int> values = [0];
-  let mut Array<int> tails = [0];
+  let mut Array<int> values = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+  let mut Array<int> tails = [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+  let int published = 0;
 
   fnc valid(int root): bool {
-    return root >= 0 && root < self.values.size;
+    return root >= 0 && root <= self.published;
   }
 
   pub push(mut self StackArena)(int root, int value): int {
-    if !self.valid(root+0) || self.values.size >= 17; do
+    if !self.valid(root+0) || self.published >= 16; do
       return -1;
     fi
-    val int nextRoot = self.values.size;
-    self.values.add(value+0);
-    self.tails.add(root+0);
+    val int nextRoot = self.published+1;
+    self.values.set(nextRoot+0,value+0);
+    self.tails.set(nextRoot+0,root+0);
+    self.published = nextRoot;
     return nextRoot;
   }
 
@@ -33,7 +35,7 @@ define class StackArena as
   }
 
   pub fnc nodes(): int {
-    return self.values.size - 1;
+    return self.published;
   }
 end
 
@@ -85,12 +87,14 @@ fnc exercise_branches(): void {
   let int root = 0;
   let int i = 0;
   while i < 16; do
+    check(bounded.push(16,99) == -1 && bounded.nodes() == i, "unpublished root rejected");
     root = bounded.push(root+0,i+0);
     check(root == i+1, "bounded append");
     i = i+1;
   done
   check(bounded.push(root+0,99) == -1 && bounded.nodes() == 16, "capacity rejection");
   check(bounded.peek(1) == 0 && bounded.peek(root+0) == 15 && bounded.pop(root+0) == 15, "old roots survive full arena");
+  check(bounded.pop(0) == -1 && bounded.pop(17) == -1, "invalid pop");
 }
 
 pub fnc main(): void {
