@@ -81,3 +81,18 @@ jobs:
           cat "$RUNNER_TEMP/fixed.actual"
           printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat > "$RUNNER_TEMP/fixed.expected"
           diff -u "$RUNNER_TEMP/fixed.expected" "$RUNNER_TEMP/fixed.actual"
+      - name: Check path-copy vector model
+        run: |
+          set -euo pipefail
+          z3 formal/vector.smt2 > "$RUNNER_TEMP/vector.actual"
+          cat "$RUNNER_TEMP/vector.actual"
+          printf '%s\n' unsat unsat unsat unsat unsat unsat sat sat > "$RUNNER_TEMP/vector.expected"
+          diff -u "$RUNNER_TEMP/vector.expected" "$RUNNER_TEMP/vector.actual"
+
+      - name: Check bounded independent vector snapshot model
+        run: |
+          set -euo pipefail
+          test "$(git hash-object formal/vector-reachability.mjs)" = 7c6939512e5bbde90e15310bbda16cb487840d17
+          node formal/vector-reachability.mjs | tee "$RUNNER_TEMP/model-actual"
+          printf '%s\n' '{"prefixes":7357,"operations":51578,"snapshotCells":674008,"rejections":44178,"noops":2488,"changed":4912,"mutationWitnesses":[2488,4912,4912]}' > "$RUNNER_TEMP/model-expected"
+          diff -u "$RUNNER_TEMP/model-expected" "$RUNNER_TEMP/model-actual"
