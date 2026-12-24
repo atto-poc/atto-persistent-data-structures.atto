@@ -37,7 +37,7 @@ define serial actor Pump as
   on_start(): void { return; }
   on_stop(): void { return; }
   receive(ActorMail<int> mail) -> void {
-    self.pumped = self.pumped + mail.value;
+    set self.pumped <- self.pumped + mail.value;
   }
 end
 
@@ -46,7 +46,7 @@ define persistent actor Store as
     mut int stored = 0;
   }
   receive(ActorMail<int> mail) -> void {
-    self.stored = self.stored + mail.value;
+    set self.stored <- self.stored + mail.value;
   }
 end
 
@@ -55,7 +55,7 @@ define durable actor Archive as
     mut int archived = 0;
   }
   receive(ActorMail<int> mail) -> void {
-    self.archived = self.archived + mail.value;
+    set self.archived <- self.archived + mail.value;
   }
 end
 
@@ -107,19 +107,19 @@ async routine fetch2(int id): int { return id * 3; }
 fnc exercise(): void {
   val Edge e = Edge(from = 1, to = 2);
   check(e.from + e.to == 3, "record literal");
-  match Direction.Forward over
+  do match<void> Direction.Forward over
     on Direction.Forward -> { check(true, "forward arm"); }
     on Direction.Backward -> { check(false, "backward arm"); }
   end
-  match 1 {
-    1 -> stdio.println("one");
-    _ -> stdio.println("other");
-  }
+  do match<void> 1 over
+    on 1 -> { stdio.println("one"); }
+    on _ -> { stdio.println("other"); }
+  end
   val Seconds s = 3;
   check(s == 3 && MAX_DEPTH == 8, "alias and define const");
   const int limit = 5;
   const mut int counter = 0;
-  counter = counter + 1;
+  set counter <- counter + 1;
   check(limit == 5 && counter == 1, "const local and const mut");
   val Pair<int> pair = Pair<int>.make(9);
   check(pair.get() == 9, "generic class static make");
@@ -186,10 +186,10 @@ fnc exercise(): void {
   val Positive pos = 2;
   check(pos == 2, "where refined type");
   val Index index = new Index();
-  index.entries = 1;
+  set index.entries <- 1;
   check(index.entries == 1, "state container");
   val Worker worker = new Worker();
-  worker.jobs = 1;
+  set worker.jobs <- 1;
   check(worker.jobs == 1, "virtual actor");
   val Square square = new Square();
   check(square.sides() == 4 && square.weight() == 4, "extends/implements/override");
@@ -197,29 +197,29 @@ fnc exercise(): void {
   let int total = 0;
   let int i = 0;
   loop {
-    i = i + 1;
+    set i <- i + 1;
     if i > 3 do break; fi
     if i == 2 do continue; fi
-    total = total + i;
+    set total <- total + i;
   }
   check(total == 4, "loop break continue");
   let int sum = 0;
   for j in 0..3 do
-    sum = sum + j;
+    set sum <- sum + j;
   done
   check(sum == 3, "for range 0..n");
   let int k = 0;
   while k < 3 do
-    k = k + 1;
+    set k <- k + 1;
   done
   check(k == 3, "while do/done");
   let int grade = 0;
   if xs.size == 0 do
-    grade = 0;
+    set grade <- 0;
   elif xs.size == 3 do
-    grade = 3;
+    set grade <- 3;
   else do
-    grade = 9;
+    set grade <- 9;
   fi
   check(grade == 3, "elif/else");
   // defer, drop!, guard, guard is Some.
@@ -233,9 +233,9 @@ fnc exercise(): void {
   let int caught = 0;
   try {
     val int v = parse_int("nope");
-    caught = v;
+    set caught <- v;
   } catch err {
-    caught = -1;
+    set caught <- -1;
   } finally {
     stdio.println("finally");
   }
