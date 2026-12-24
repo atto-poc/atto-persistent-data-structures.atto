@@ -1,0 +1,296 @@
+// Feature coverage: control flow, errors, asynchrony, ownership.
+// Second independent copy of the declaration/type features in atto-crdt.
+import "std.collections" as collections;
+import namespace stdio from std.io;
+
+/* Nested /* block */ comments are legal. */
+
+define record Edge as {
+  int from;
+  int to;
+} end
+
+define enum Direction as
+  Forward = 1
+  Backward = 2
+end
+
+define trait Weighted as
+  pub fnc weight(): int { return 1; }
+end
+
+define type Seconds = int;
+define const MAX_DEPTH: int = 8;
+
+define state container Index as
+  mut int entries = 0;
+end
+
+define virtual actor Worker as
+  mut int jobs = 0;
+end
+
+define serial actor Pump as
+  state {
+    mut int pumped = 0;
+  }
+  on_start(): void { return; }
+  on_stop(): void { return; }
+  receive(ActorMail<int> mail) -> void {
+    self.pumped = self.pumped + mail.value;
+  }
+end
+
+define persistent actor Store as
+  state {
+    mut int stored = 0;
+  }
+  receive(ActorMail<int> mail) -> void {
+    self.stored = self.stored + mail.value;
+  }
+end
+
+define durable actor Archive as
+  state {
+    mut int archived = 0;
+  }
+  receive(ActorMail<int> mail) -> void {
+    self.archived = self.archived + mail.value;
+  }
+end
+
+define abstract class ShapeBase as
+  pub fnc sides(): int { return 0; }
+end
+
+define class Pair<T> as
+  mut T left;
+  constructor(T v) { self.left = v; }
+  pub static fnc make(int v): Pair<int> { return new Pair<int>(v); }
+  pub fnc get(): T { return self.left; }
+end
+
+define class Square extends ShapeBase implements Weighted as
+  pub override fnc sides(): int { return 4; }
+  pub fnc weight(): int { return 4; }
+end
+
+fnc check(bool ok, string scenario): void {
+  if !ok do throw! new Error(scenario); fi
+}
+
+fnc head<T>(Array<T> xs): T {
+  if xs.size == 0 do throw! new Error("head of empty"); fi
+  return xs.get(0);
+}
+
+fnc bump(mut int n): int { n = n + 1; return n; }
+
+fnc at(Array<int> xs, int index, int default): int {
+  if index < 0 || index >= xs.size do return default; fi
+  return xs.get(index);
+}
+
+fnc parse_int(string s): int {
+  if s == "42" do return 42; fi
+  throw! new Error("bad int");
+}
+
+routine fetch(int id): int { return id * 2; }
+
+pub susp fnc load(int id): int { return id + 1; }
+
+pub suspends fnc load2(int id): int { return id + 2; }
+
+async routine fetch2(int id): int { return id * 3; }
+
+fnc exercise(): void {
+  val Edge e = Edge(from = 1, to = 2);
+  check(e.from + e.to == 3, "record literal");
+  match Direction.Forward over
+    on Direction.Forward -> { check(true, "forward arm"); }
+    on Direction.Backward -> { check(false, "backward arm"); }
+  end
+  match 1 {
+    1 -> stdio.println("one");
+    _ -> stdio.println("other");
+  }
+  val Seconds s = 3;
+  check(s == 3 && MAX_DEPTH == 8, "alias and define const");
+  const int limit = 5;
+  const mut int counter = 0;
+  counter = counter + 1;
+  check(limit == 5 && counter == 1, "const local and const mut");
+  val Pair<int> pair = Pair<int>.make(9);
+  check(pair.get() == 9, "generic class static make");
+  val Array<int> xs = [4, 5, 6];
+  check(head(xs) == 4, "generic fnc head");
+  check(bump(1) == 2, "mut param");
+  val int pick = if xs.size > 0 then 1 else 2 fi;
+  check(pick == 1, "value if then");
+  do if xs.size > 0 then
+    check(true, "do if");
+  fi
+  check(xs.size > 0 and not false or false, "and/or/not");
+  check(1 eq 1 && 1 neq 2, "eq/neq");
+  val float rate = 2.5;
+  val double pi = 3.14159;
+  val decimal price = 1.25;
+  val i64 big = 9223372036854775807;
+  val u32 small = 7;
+  check(rate * 2.0 == 5.0 && pi > 3.0 && price > 1.0 && big > 0 && small == 7, "numeric types");
+  check(1 & 2 == 0 && 1 ^^ 2 == 3 && 1 | 2 == 3, "bitwise & | ^^");
+  check(8 % 3 == 2, "modulo");
+  check(~0 == -1, "unary ~");
+  val symbol = #ready;
+  let int α = 1;
+  let int λ = 2;
+  let int 值 = 3;
+  check(α + λ + 值 == 6, "Greek/Han identifiers");
+  val (int, string) pair2 = (2, "two");
+  check(pair2.0 == 2, "tuple literal");
+  val (int) -> int doubler = |int x| -> x * 2;
+  check(doubler(3) == 6, "function type lambda");
+  val int piped = 3 |> doubler;
+  check(piped == 6, "pipe |>");
+  val int piped2 = 4 pipe doubler;
+  check(piped2 == 8, "pipe keyword");
+  val int ternary = xs.size > 0 ? 1 : 0;
+  check(ternary == 1, "ternary");
+  val Option<int> maybe = Some(5);
+  val Option<int> missing = None;
+  val int? maybe2 = 5;
+  check(maybe.is_some() && !missing.is_some() && maybe2 == 5, "Option Some/None");
+  val Result<int, Error> ok = Ok(3);
+  check(ok.is_ok(), "Result Ok");
+  val int unwrapped = xs.get(0)!;
+  check(unwrapped == 4, "postfix !");
+  val Option<int> via_q = xs.get(0)?;
+  check(via_q.is_some(), "postfix ?");
+  check(!xs.is_empty(), "is_empty");
+  val Array<int> evens = xs.filter(|int x| -> x % 2 == 0).collect();
+  check(evens.size == 2, "filter/collect");
+  val Array<int> mapped = xs.map(|int x| -> x + 1).collect();
+  check(mapped.get(0) == 5, "map/collect");
+  val Array<int> part = xs.slice(0, 2);
+  check(part.size == 2, "slice");
+  val Bytes data = Bytes.from_list([65]);
+  check(data.size == 1, "Bytes");
+  val int? nothing = null;
+  check(nothing == null, "null");
+  val string joined = "x" + "y";
+  check(joined == "xy", "string concat");
+  stdio.println("count ${xs.size}");
+  check(xs.get(1) == 5, "index");
+  type Positive = i32 where self > 0;
+  val Positive pos = 2;
+  check(pos == 2, "where refined type");
+  val Index index = new Index();
+  index.entries = 1;
+  check(index.entries == 1, "state container");
+  val Worker worker = new Worker();
+  worker.jobs = 1;
+  check(worker.jobs == 1, "virtual actor");
+  val Square square = new Square();
+  check(square.sides() == 4 && square.weight() == 4, "extends/implements/override");
+  // Control flow: loop, break, continue, for range, while do/done, elif/else.
+  let int total = 0;
+  let int i = 0;
+  loop {
+    i = i + 1;
+    if i > 3 do break; fi
+    if i == 2 do continue; fi
+    total = total + i;
+  }
+  check(total == 4, "loop break continue");
+  let int sum = 0;
+  for j in 0..3 do
+    sum = sum + j;
+  done
+  check(sum == 3, "for range 0..n");
+  let int k = 0;
+  while k < 3 do
+    k = k + 1;
+  done
+  check(k == 3, "while do/done");
+  let int grade = 0;
+  if xs.size == 0 do
+    grade = 0;
+  elif xs.size == 3 do
+    grade = 3;
+  else do
+    grade = 9;
+  fi
+  check(grade == 3, "elif/else");
+  // defer, drop!, guard, guard is Some.
+  defer { stdio.println("cleanup"); }
+  let int temp = 1;
+  drop! temp;
+  guard xs.size > 0 { return; }
+  guard maybe is Some { check(true, "guard is Some"); }
+  // try/catch/finally, recover, raise!, panic!, trap!, throw!.
+  recover |err, cursor| -> { return 99; };
+  let int caught = 0;
+  try {
+    val int v = parse_int("nope");
+    caught = v;
+  } catch err {
+    caught = -1;
+  } finally {
+    stdio.println("finally");
+  }
+  check(caught == -1, "try/catch/finally");
+  val Result<int, Error> trapped = trap! parse_int("42");
+  check(trapped.is_ok() && trapped.unwrap() == 42, "trap! caller-side Result");
+  val Result<int, Error> trapped_bad = trap! parse_int("nope");
+  check(trapped_bad.is_err(), "trap! catches throw");
+  // Async: routine, susp, suspends, async routine, await, spawn, send to.
+  check(fetch(21) == 42, "routine");
+  check(load(1) == 2, "pub susp fnc");
+  check(load2(1) == 3, "pub suspends fnc");
+  check(fetch2(2) == 6, "async routine");
+  val int awaited = await load(4);
+  check(awaited == 5, "await");
+  val Pump pump = spawn Pump();
+  send 1 to pump;
+  pump.send(2);
+  val Pump piped_pump = pipe spawn Pump();
+  check(piped_pump != null, "pipe spawn");
+  check(at(xs, 0, default = 0) == 4, "default argument call");
+  check(at(xs, 99, default = -1) == -1, "default argument fallback");
+  // Channel, task, nb select.
+  val Channel<int> ch = Channel.new<int>(1);
+  writech ch, 42;
+  val int from_ch = readch ch;
+  check(from_ch == 42, "Channel writech/readch");
+  val Task<int> work = task { return 1; };
+  val int work_result = await work;
+  check(work_result == 1, "task await");
+  nb select { case writech ch, 1: { } }
+  // Ownership: borrow!, take!, share!, copy!.
+  val borrow int loan = borrow! xs.get(0);
+  check(loan == 4, "borrow!");
+  val int taken = take! xs.get(1);
+  check(taken == 5, "take!");
+  val int shared = share! xs.get(2);
+  check(shared == 6, "share!");
+  val int copied = copy! xs.get(0);
+  check(copied == 4, "copy!");
+  // RingBuffer and Integer.rem.
+  val RingBuffer<int> buf = RingBuffer.new<int>(4);
+  buf.push(1);
+  check(buf.size == 1, "RingBuffer");
+  check(Integer.rem(7, 3) == 1, "Integer.rem");
+  // raise! and panic! are exercised only in dead branches so exercise passes.
+  if false do
+    raise! new Error("unreachable");
+  fi
+  if false do
+    panic! new Error("unreachable");
+  fi
+}
+
+pub fnc main(): void {
+  exercise();
+  stdio.println("PASS features");
+}
