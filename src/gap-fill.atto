@@ -1,0 +1,38 @@
+// Design fixture, not a compiler claim.
+// Gap-fill coverage: effect-system, markers-brands (structural sharing).
+// Extends src/main.atto (StackArena) in the same dialect.
+import namespace stdio from std.io;
+
+// --- effect-system -------------------------------------------------------------
+// Effect rows are upper bounds under a subset relation (spec
+// 23-effects-and-lifetimes), computed transitively across calls. A `pure`
+// persistent update mutates nothing it does not own, performs no I/O, never
+// suspends and never touches actor state — equal arguments stay interchangeable.
+// A missing or ambiguous proof is unknown, never an empty effect set.
+pure fnc share_tail(int value, int tailRoot): int {
+  // Structural sharing: the new node reuses the tail wholesale; the only
+  // effect is invocation-private allocation the function owns.
+  return tailRoot;
+}
+
+fnc push_logged(int value, int root): int {
+  stdio.println("push"); // effect row: { io } — admits io-calling callers only
+  return share_tail(value, root);
+}
+
+// The declared bound is checked at every call site; an io caller inside a
+// pure context is rejected before execution, not at runtime.
+pub fnc gap_fill(): int {
+  val int rootA = share_tail(1, 0);
+  val int rootB = push_logged(2, rootA);
+  return rootB;
+}
+
+// --- markers-brands -------------------------------------------------------------
+// Structural equality across versions: two roots are structurally equal when
+// their shared tails converge. Persistence is structural by design — the
+// opposite policy from the nominal CRDT replica brand — so versions carry no
+// brand marker; identity is the root index alone.
+fnc structurally_equal(int rootA, int rootB): bool {
+  return rootA == rootB;
+}
