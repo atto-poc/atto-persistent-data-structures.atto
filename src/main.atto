@@ -1,3 +1,5 @@
+// Modernized to AttoLang canonical grammar (atto-spec 2026-12-22) + playground idioms.
+// Target: eventually compile+run; not yet compiler-verified.
 // Root zero represents empty. Each append-only node points to the prior
 // root, so multiple versions reuse a tail without copying it.
 define class StackArena as
@@ -9,8 +11,8 @@ define class StackArena as
     return root >= 0 && root <= self.published;
   }
 
-  pub push(mut self StackArena)(int root, int value): int {
-    if !self.valid(root+0) || self.published >= 16; do
+  pub fnc push(mut self, int root, int value): int {
+    if !self.valid(root+0) || self.published >= 16 then
       return -1;
     fi
     val int nextRoot = self.published+1;
@@ -21,15 +23,15 @@ define class StackArena as
   }
 
   pub fnc pop(int root): int {
-    if !self.valid(root+0) || root == 0; do
+    if !self.valid(root+0) || root == 0 then
       return -1;
     fi
     return self.tails.get(root+0);
   }
 
   pub fnc peek(int root): int {
-    if !self.valid(root+0) || root == 0; do
-      rt fail("stack root has no head value");
+    if !self.valid(root+0) || root == 0 then
+      trap! "stack root has no head value";
     fi
     return self.values.get(root+0);
   }
@@ -52,9 +54,9 @@ fnc exercise(): void {
   check(arena.peek(next) == -2 && arena.pop(next) == left && arena.nodes() == 4, "one logical node per push");
 }
 
-fnc check(bool condition, String scenario): void {
-  if !condition; do
-    rt fail(scenario);
+fnc check(bool condition, string scenario): void {
+  if !condition then
+    trap! scenario;
   fi
 }
 
@@ -62,11 +64,11 @@ fnc check(bool condition, String scenario): void {
 fnc exercise_branches(): void {
   let int a = -2;
   let int cases = 0;
-  while a <= 2; do
+  while a <= 2 {
     let int b = -2;
-    while b <= 2; do
+    while b <= 2 {
       let int c = -2;
-      while c <= 2; do
+      while c <= 2 {
         let mut StackArena arena = new StackArena();
         val first = arena.push(0,a+0);
         val left = arena.push(first+0,b+0);
@@ -77,21 +79,21 @@ fnc exercise_branches(): void {
         check(arena.push(-1,0) == -1 && arena.push(4,0) == -1 && arena.nodes() == 3, "invalid roots atomic");
         cases = cases+1;
         c = c+1;
-      done
+      }
       b = b+1;
-    done
+    }
     a = a+1;
-  done
+  }
   check(cases == 125, "history inventory");
   let mut StackArena bounded = new StackArena();
   let int root = 0;
   let int i = 0;
-  while i < 16; do
+  while i < 16 {
     check(bounded.push(16,99) == -1 && bounded.nodes() == i, "unpublished root rejected");
     root = bounded.push(root+0,i+0);
     check(root == i+1, "bounded append");
     i = i+1;
-  done
+  }
   check(bounded.push(root+0,99) == -1 && bounded.nodes() == 16, "capacity rejection");
   check(bounded.peek(1) == 0 && bounded.peek(root+0) == 15 && bounded.pop(root+0) == 15, "old roots survive full arena");
   check(bounded.pop(0) == -1 && bounded.pop(17) == -1, "invalid pop");
@@ -107,28 +109,28 @@ define class VectorArena as
   let int published = 0;
   pub fnc nodes(): int { return self.published; }
   pub fnc pair_id(int root,int index): int {
-    if root < 0 || root > self.published || index < 0 || index >= 4; do return -1; fi
-    if index < 2; do return self.lefts.get(root+0); fi
+    if root < 0 || root > self.published || index < 0 || index >= 4 then return -1; fi
+    if index < 2 then return self.lefts.get(root+0); fi
     return self.rights.get(root+0);
   }
   pub fnc read_at(int root,int index): int {
     val pairId = self.pair_id(root+0,index+0);
-    if pairId < 0; do return -1000001; fi
-    if index == 0 || index == 2; do return self.firsts.get(pairId+0); fi
+    if pairId < 0 then return -1000001; fi
+    if index == 0 || index == 2 then return self.firsts.get(pairId+0); fi
     return self.seconds.get(pairId+0);
   }
-  pub replace_at(mut self VectorArena)(int root,int index,int value): int {
-    if root < 0 || root > self.published || index < 0 || index >= 4 || value < -1000000 || value > 1000000; do return -1; fi
-    if self.read_at(root+0,index+0) == value; do return root; fi
-    if self.published >= 8; do return -1; fi
+  pub fnc replace_at(mut self, int root,int index,int value): int {
+    if root < 0 || root > self.published || index < 0 || index >= 4 || value < -1000000 || value > 1000000 then return -1; fi
+    if self.read_at(root+0,index+0) == value then return root; fi
+    if self.published >= 8 then return -1; fi
     val oldPair = self.pair_id(root+0,index+0);
     val nextRoot = self.published+1;
     let int first = self.firsts.get(oldPair+0);
     let int second = self.seconds.get(oldPair+0);
-    if index == 0 || index == 2; do first = value; else second = value; fi
+    if index == 0 || index == 2 then first = value; else second = value; fi
     self.firsts.set(nextRoot+0,first+0);
     self.seconds.set(nextRoot+0,second+0);
-    if index < 2; do
+    if index < 2 then
       self.lefts.set(nextRoot+0,nextRoot+0);
       self.rights.set(nextRoot+0,self.rights.get(root+0));
     else
@@ -142,53 +144,53 @@ end
 fnc exercise_vectors(): void {
   let int i = 0;
   let int cases = 0;
-  while i < 4; do
+  while i < 4 {
     let int j = 0;
-    while j < 4; do
+    while j < 4 {
       let int x = -1;
-      while x <= 1; do
+      while x <= 1 {
         let int y = -1;
-        while y <= 1; do
+        while y <= 1 {
           let mut VectorArena arena = new VectorArena();
           val first = arena.replace_at(0,i+0,x+0);
           val second = arena.replace_at(first+0,j+0,y+0);
           val sibling = arena.replace_at(0,j+0,y+0);
           check(first >= 0 && second >= 0 && sibling >= 0, "valid roots");
           let int k = 0;
-          while k < 4; do
+          while k < 4 {
             let int oldValue = 0;
             let int expected = 0;
             let int branchValue = 0;
-            if k == i; do oldValue = x; fi
+            if k == i then oldValue = x; fi
             expected = oldValue;
-            if k == j; do expected = y; branchValue = y; fi
+            if k == j then expected = y; branchValue = y; fi
             check(arena.read_at(0,k+0) == 0 && arena.read_at(first+0,k+0) == oldValue && arena.read_at(second+0,k+0) == expected && arena.read_at(sibling+0,k+0) == branchValue, "snapshot oracle");
-            if (k < 2 && j >= 2) || (k >= 2 && j < 2); do
+            if (k < 2 && j >= 2) || (k >= 2 && j < 2) then
               check(arena.pair_id(first+0,k+0) == arena.pair_id(second+0,k+0), "unchanged pair shared");
             fi
             k = k+1;
-          done
+          }
           val count = arena.nodes();
           check(arena.replace_at(second+0,j+0,y+0) == second && arena.nodes() == count, "no-op reuses root");
           check(arena.replace_at(99,0,1) == -1 && arena.replace_at(0,4,1) == -1 && arena.replace_at(0,0,1000001) == -1 && arena.nodes() == count, "invalid admission atomic");
           cases = cases+1;
           y = y+1;
-        done
+        }
         x = x+1;
-      done
+      }
       j = j+1;
-    done
+    }
     i = i+1;
-  done
+  }
   check(cases == 144, "vector history inventory");
   let mut VectorArena bounded = new VectorArena();
   let int root = 0;
   let int n = 1;
-  while n <= 8; do
+  while n <= 8 {
     root = bounded.replace_at(root+0,0,n+0);
     check(root == n && bounded.read_at(root+0,0) == n, "fixed publication");
     n = n+1;
-  done
+  }
   check(bounded.replace_at(root+0,0,8) == root && bounded.replace_at(root+0,0,9) == -1 && bounded.nodes() == 8, "full no-op and rejection");
   check(bounded.read_at(1,0) == 1 && bounded.read_at(0,0) == 0 && bounded.read_at(9,0) == -1000001, "old and invalid root reads");
 }
@@ -197,5 +199,5 @@ pub fnc main(): void {
   exercise();
   exercise_branches();
   exercise_vectors();
-  stdio.stdout.println("PASS persistent-data-structures");
+  stdio.println("PASS persistent-data-structures");
 }
